@@ -34,10 +34,11 @@
 
         /* Archive File List Styling */
         .archive-list { list-style: none; padding: 0; }
-        .archive-list li { background: #f1f5f9; padding: 12px 16px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #1e40af; display: flex; align-items: center;}
+        .archive-list li { background: #f1f5f9; padding: 12px 16px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #1e40af; display: flex; align-items: center; justify-content: space-between; }
         .archive-list a { text-decoration: none; color: #1e40af; font-weight: bold; display: flex; align-items: center; gap: 10px; width: 100%; }
         .archive-list a:hover { text-decoration: underline; }
         .file-icon { font-size: 20px; }
+        .file-size { font-size: 12px; color: #64748b; font-weight: normal; margin-left: auto; white-space: nowrap; }
 
         /* RONI Table Styling */
         .roni-header { text-align: center; margin-bottom: 20px; }
@@ -165,55 +166,14 @@
                             <th>NDJ</th>
                         </tr>
                     </thead>
-                    <tbody id="roni-tbody">
-                        </tbody>
+                    <tbody id="roni-tbody"></tbody>
                 </table>
             </div>
         </div>
 
         <div id="archive" class="tab-content">
-            <ul class="archive-list">
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_November_12.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_November_12.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_Oktober_08.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_Oktober_08.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary%20Archive_2026_September_10.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary Archive_2026_September_10.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_August_13.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_August_13.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_July_09.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_July_09.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_June_11.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_June_11.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20Summary_2026_May_14.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO Summary_2026_May_14.pdf
-                    </a>
-                </li>
-                <li>
-                    <a href="https://nurizana.github.io/ENSO-Summary-Archive/NOAA%20ENSO%20summary_2026_April_09.pdf" target="_blank" title="View PDF Archive">
-                        <span class="file-icon">📄</span> NOAA ENSO summary_2026_April_09.pdf
-                    </a>
-                </li>
-            </ul>
+            <div id="archive-loading" class="loading-text">📂 Loading PDF archives from GitHub...<div id="archive-error" class="error-log"></div></div>
+            <ul id="archive-list" class="archive-list" style="display: none;"></ul>
         </div>
     </div>
 
@@ -247,7 +207,6 @@
         // --- SCRAPE LATEST FORECAST DATA ---
         async function scrapeNOAA() {
             const targetUrl = 'https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml';
-            // Using your personal Cloudflare Worker Proxy
             const proxyUrl = `https://noaa-proxy.nuriaziz2021.workers.dev/?url=${encodeURIComponent(targetUrl)}`;
             
             try {
@@ -296,7 +255,6 @@
         // --- SCRAPE & RENDER RONI TABLE DATA ---
         async function fetchRONIData() {
             const targetUrl = 'https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt';
-            // Using your personal Cloudflare Worker Proxy
             const proxyUrl = `https://noaa-proxy.nuriaziz2021.workers.dev/?url=${encodeURIComponent(targetUrl)}`;
 
             try {
@@ -308,7 +266,6 @@
                 
                 let dataList = [];
                 
-                // Parse lines matching expected NOAA TXT format
                 for (let line of lines) {
                     let parts = line.trim().split(/\s+/);
                     if (parts.length === 3 && !isNaN(parts[1]) && !isNaN(parts[2])) {
@@ -316,7 +273,6 @@
                         let year = parseInt(parts[1]);
                         let val = parseFloat(parts[2]);
                         
-                        // Round value to 1 decimal point for UI
                         let rounded = (Math.round(val * 10) / 10).toFixed(1);
                         if (rounded === "-0.0") rounded = "0.0"; 
 
@@ -325,13 +281,12 @@
                             year: year,
                             val: parseFloat(rounded),
                             display: rounded,
-                            colorClass: '' // Will hold 'warm' or 'cold' later
+                            colorClass: ''
                         });
                     }
                 }
 
-                // Identify 5 consecutive overlapping seasons threshold
-                // Calculate Warm Periods (>= 0.5 for 5 in a row)
+                // Warm Periods (>= 0.5 for 5 consecutive seasons)
                 let warmCount = 0;
                 for (let i = 0; i < dataList.length; i++) {
                     if (dataList[i].val >= 0.5) {
@@ -343,11 +298,11 @@
                         warmCount = 0;
                     }
                 }
-                if (warmCount >= 5) { // Catch sequence ending perfectly on the array
+                if (warmCount >= 5) {
                     for (let j = 1; j <= warmCount; j++) { dataList[dataList.length - j].colorClass = 'warm'; }
                 }
 
-                // Calculate Cold Periods (<= -0.5 for 5 in a row)
+                // Cold Periods (<= -0.5 for 5 consecutive seasons)
                 let coldCount = 0;
                 for (let i = 0; i < dataList.length; i++) {
                     if (dataList[i].val <= -0.5) {
@@ -373,7 +328,6 @@
                 const seasonsOrder = ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 'ASO', 'SON', 'OND', 'NDJ'];
                 const tbody = document.getElementById('roni-tbody');
 
-                // Render Table
                 Object.keys(yearsMap).forEach(year => {
                     let tr = document.createElement('tr');
                     
@@ -403,9 +357,95 @@
             }
         }
 
-        // Initialize both fetch requests
+        // --- HELPER: PARSE DATE FROM ARCHIVE FILENAME (Supports English & Malay Months) ---
+        function parseArchiveDate(filename) {
+            const monthMap = {
+                january: 0, januari: 0, jan: 0,
+                february: 1, februari: 1, feb: 1,
+                march: 2, mac: 2, mar: 2,
+                april: 3, apr: 3,
+                may: 4, mei: 4,
+                june: 5, jun: 5,
+                july: 6, julai: 6, jul: 6,
+                august: 7, ogos: 7, aug: 7,
+                september: 8, sep: 8, sept: 8,
+                october: 9, oktober: 9, oct: 9, okt: 9,
+                november: 10, nov: 10,
+                december: 11, disember: 11, dec: 11, dis: 11
+            };
+
+            // Matches patterns like _2026_November_12 or _2026_11_12
+            const match = filename.match(/(\d{4})[\s_-]+([a-zA-Z]+|\d{1,2})[\s_-]+(\d{1,2})/);
+            if (match) {
+                const year = parseInt(match[1], 10);
+                const rawMonth = match[2].toLowerCase();
+                const day = parseInt(match[3], 10);
+                const month = isNaN(rawMonth) ? (monthMap[rawMonth] ?? 0) : (parseInt(rawMonth, 10) - 1);
+                return new Date(year, month, day).getTime();
+            }
+            return 0;
+        }
+
+        // --- AUTO-FETCH ARCHIVE PDF LIST FROM GITHUB REPOSITORY ---
+        async function fetchArchiveFiles() {
+            const apiUrl = 'https://api.github.com/repos/Nurizana/ENSO-Summary-Archive/contents/';
+            const pagesBaseUrl = 'https://nurizana.github.io/ENSO-Summary-Archive/';
+
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error(`GitHub API returned status ${response.status}`);
+
+                const files = await response.json();
+
+                // Filter only .pdf files and sort newest-to-oldest
+                const pdfFiles = files
+                    .filter(item => item.type === 'file' && item.name.toLowerCase().endsWith('.pdf'))
+                    .sort((a, b) => {
+                        const dateDiff = parseArchiveDate(b.name) - parseArchiveDate(a.name);
+                        return dateDiff !== 0 ? dateDiff : b.name.localeCompare(a.name);
+                    });
+
+                const listEl = document.getElementById('archive-list');
+                listEl.innerHTML = '';
+
+                if (pdfFiles.length === 0) {
+                    document.getElementById('archive-loading').innerText = 'No PDF archives found in repository.';
+                    return;
+                }
+
+                pdfFiles.forEach(file => {
+                    const li = document.createElement('li');
+                    const a = document.createElement('a');
+                    // Use GitHub Pages URL so the browser opens the PDF inline in a new tab
+                    a.href = pagesBaseUrl + encodeURIComponent(file.name);
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.title = 'View PDF Archive';
+
+                    const sizeKB = Math.round(file.size / 1024);
+
+                    a.innerHTML = `
+                        <span class="file-icon">📄</span>
+                        <span>${file.name}</span>
+                        <span class="file-size">${sizeKB} KB</span>
+                    `;
+
+                    li.appendChild(a);
+                    listEl.appendChild(li);
+                });
+
+                document.getElementById('archive-loading').style.display = 'none';
+                listEl.style.display = 'block';
+
+            } catch (err) {
+                document.getElementById('archive-loading').innerHTML = `⚠️ Error loading archive list from GitHub. <span class="error-log">${err.message}</span>`;
+            }
+        }
+
+        // Initialize all three fetch requests
         scrapeNOAA();
         fetchRONIData();
+        fetchArchiveFiles();
     </script>
 </body>
 </html>
